@@ -64,6 +64,11 @@ def _setup_logging(verbosity: int) -> None:
     help="Skip empty rows (default: skip)",
 )
 @click.option(
+    "--ignore-sheet-errors/--no-ignore-sheet-errors",
+    default=False,
+    help="Skip sheets that fail to load or parse instead of aborting.",
+)
+@click.option(
     "-v",
     "--verbose",
     count=True,
@@ -76,6 +81,7 @@ def main(
     engine: str,
     header_row: int | None,
     skip_empty: bool,
+    ignore_sheet_errors: bool,
     verbose: int,
 ) -> None:
     """Convert an Excel (.xlsx, .xls, .xlsb) or CSV (.csv, .tsv) file to JSONL."""
@@ -93,5 +99,6 @@ def main(
         engine=engine,
         header_row=header_row,
         skip_empty_rows=skip_empty,
+        ignore_sheet_errors=ignore_sheet_errors,
     )
     click.echo(f"Wrote {count} records to {output}")

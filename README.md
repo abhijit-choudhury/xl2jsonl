@@ -32,6 +32,7 @@ Each line in the output JSONL file is a self-contained JSON object:
 - **Multi-sheet support** — Processes all sheets by default, or filter by name/index
 - **Mixed type handling** — Dates and datetimes convert to ISO 8601 strings, strings are stripped, numbers and booleans pass through, `None` stays `None`
 - **Empty row skipping** — Empty rows are skipped by default (configurable)
+- **Resilient multi-sheet parsing** — Optionally skip individual sheets that fail to load or parse instead of aborting the whole file (`--ignore-sheet-errors`)
 - **Short row padding** — Rows shorter than the header are padded with `None`
 - **Streaming output** — JSONL is written one record at a time via `orjson` for low memory overhead
 - **Dual engine** — calamine for speed on clean sheets, openpyxl fallback for merged cells (configurable)
@@ -92,6 +93,9 @@ uv run xl2jsonl data.xlsx --header-row 2
 # Keep empty rows in output
 uv run xl2jsonl data.xlsx --keep-empty
 
+# Skip sheets that fail to load or parse instead of aborting the whole file
+uv run xl2jsonl data.xlsx --ignore-sheet-errors
+
 # Verbose logging (-v for INFO, -vv for DEBUG)
 uv run xl2jsonl data.xlsx -vv
 ```
@@ -110,6 +114,9 @@ Options:
                                  Reading engine (default: auto)
   --header-row INTEGER           0-based header row index. Default: auto-detect.
   --skip-empty / --keep-empty    Skip empty rows (default: skip)
+  --ignore-sheet-errors / --no-ignore-sheet-errors
+                                 Skip sheets that fail to load or parse instead
+                                 of aborting.
   -v, --verbose                  -v for INFO, -vv for DEBUG
   --help                         Show this message and exit.
 ```
@@ -141,6 +148,7 @@ count = xl2jsonl.convert(
     engine="auto",               # "auto" | "calamine" | "openpyxl"
     header_row=None,             # None for auto-detect, or 0-based int
     skip_empty_rows=True,        # skip rows where all cells are empty
+    ignore_sheet_errors=False,   # skip sheets that fail instead of aborting
 )
 ```
 
@@ -245,6 +253,7 @@ uv run pytest tests/test_loader.py
  The process for a new release:
 
 Update version in pyproject.toml (e.g. 0.1.0 → 0.1.1)
+rm -rf dist/*
 uv build
 uv publish
 

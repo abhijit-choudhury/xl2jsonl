@@ -21,6 +21,7 @@ def load_workbook(
     path: Path,
     sheets: list[str | int] | None = None,
     engine: str = "auto",
+    ignore_sheet_errors: bool = False,
 ) -> list[SheetData]:
     path = Path(path)
     if not path.exists():
@@ -39,13 +40,16 @@ def load_workbook(
             f"Supported: {', '.join(sorted(SUPPORTED_EXTENSIONS))}"
         )
 
-    return _load_excel(path, sheets=sheets, engine=engine)
+    return _load_excel(
+        path, sheets=sheets, engine=engine, ignore_sheet_errors=ignore_sheet_errors
+    )
 
 
 def _load_excel(
     path: Path,
     sheets: list[str | int] | None = None,
     engine: str = "auto",
+    ignore_sheet_errors: bool = False,
 ) -> list[SheetData]:
     calamine_wb = CalamineWorkbook.from_path(str(path))
     all_sheet_names = calamine_wb.sheet_names
@@ -66,30 +70,37 @@ def _load_excel(
     results: list[SheetData] = []
     try:
         for idx, name in target_sheets:
-            if engine == "calamine" or (not supports_openpyxl and engine != "auto"):
-                results.append(_load_sheet_calamine(calamine_wb, name, idx))
-            elif engine == "openpyxl" and openpyxl_wb is not None:
-                results.append(_load_sheet_openpyxl(openpyxl_wb, name, idx))
-            elif openpyxl_wb is not None:  # auto with openpyxl available
-                ws = openpyxl_wb[name]
-                merged_ranges = list(ws.merged_cells.ranges)
-                if merged_ranges:
-                    logger.info(
-                        "Sheet '%s': %d merged region(s), using openpyxl",
-                        name,
-                        len(merged_ranges),
-                    )
-                    results.append(_load_sheet_openpyxl(openpyxl_wb, name, idx))
-                else:
-                    logger.debug("Sheet '%s': no merges, using calamine", name)
+            try:
+                if engine == "calamine" or (not supports_openpyxl and engine != "auto"):
                     results.append(_load_sheet_calamine(calamine_wb, name, idx))
-            else:  # auto without openpyxl (xls/xlsb)
-                logger.debug(
-                    "Sheet '%s': using calamine (no merge detection for %s)",
-                    name,
-                    path.suffix,
+                elif engine == "openpyxl" and openpyxl_wb is not None:
+                    results.append(_load_sheet_openpyxl(openpyxl_wb, name, idx))
+                elif openpyxl_wb is not None:  # auto with openpyxl available
+                    ws = openpyxl_wb[name]
+                    merged_ranges = list(ws.merged_cells.ranges)
+                    if merged_ranges:
+                        logger.info(
+                            "Sheet '%s': %d merged region(s), using openpyxl",
+                            name,
+                            len(merged_ranges),
+                        )
+                        results.append(_load_sheet_openpyxl(openpyxl_wb, name, idx))
+                    else:
+                        logger.debug("Sheet '%s': no merges, using calamine", name)
+                        results.append(_load_sheet_calamine(calamine_wb, name, idx))
+                else:  # auto without openpyxl (xls/xlsb)
+                    logger.debug(
+                        "Sheet '%s': using calamine (no merge detection for %s)",
+                        name,
+                        path.suffix,
+                    )
+                    results.append(_load_sheet_calamine(calamine_wb, name, idx))
+            except Exception as exc:
+                if not ignore_sheet_errors:
+                    raise
+                logger.warning(
+                    "Sheet '%s' failed to load, skipping: %s", name, exc
                 )
-                results.append(_load_sheet_calamine(calamine_wb, name, idx))
     finally:
         if openpyxl_wb:
             openpyxl_wb.close()
