@@ -69,6 +69,12 @@ def _setup_logging(verbosity: int) -> None:
     help="Skip sheets that fail to load or parse instead of aborting.",
 )
 @click.option(
+    "--include-hidden/--skip-hidden",
+    default=False,
+    help="Include hidden/veryHidden sheets (default: skip). "
+    "Explicitly selected sheets are always included.",
+)
+@click.option(
     "-v",
     "--verbose",
     count=True,
@@ -82,6 +88,7 @@ def main(
     header_row: int | None,
     skip_empty: bool,
     ignore_sheet_errors: bool,
+    include_hidden: bool,
     verbose: int,
 ) -> None:
     """Convert an Excel (.xlsx, .xls, .xlsb) or CSV (.csv, .tsv) file to JSONL."""
@@ -100,5 +107,6 @@ def main(
         header_row=header_row,
         skip_empty_rows=skip_empty,
         ignore_sheet_errors=ignore_sheet_errors,
+        include_hidden=include_hidden,
     )
     click.echo(f"Wrote {count} records to {output}")

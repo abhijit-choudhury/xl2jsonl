@@ -29,6 +29,31 @@ def simple_xlsx(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
+def hidden_sheets_xlsx(tmp_path: Path) -> Path:
+    """Workbook with a visible, a hidden, and a veryHidden sheet."""
+    path = tmp_path / "hidden.xlsx"
+    wb = openpyxl.Workbook()
+
+    ws_vis = wb.active
+    ws_vis.title = "Visible"
+    ws_vis.append(["Name", "Age"])
+    ws_vis.append(["Alice", 30])
+
+    ws_hidden = wb.create_sheet("Hidden")
+    ws_hidden.append(["Secret", "Value"])
+    ws_hidden.append(["ssn", 123])
+    ws_hidden.sheet_state = "hidden"
+
+    ws_very = wb.create_sheet("VeryHidden")
+    ws_very.append(["TopSecret", "Value"])
+    ws_very.append(["key", 1])
+    ws_very.sheet_state = "veryHidden"
+
+    wb.save(path)
+    return path
+
+
+@pytest.fixture
 def merged_cells_xlsx(tmp_path: Path) -> Path:
     """Workbook with various merged cell patterns."""
     path = tmp_path / "merged.xlsx"

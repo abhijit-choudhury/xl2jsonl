@@ -30,6 +30,7 @@ Each line in the output JSONL file is a self-contained JSON object:
 - **Auto header detection** — Skips empty leading rows, merged title rows, and finds the first row where the majority of non-empty cells are strings with sufficient diversity
 - **Multi-table sheet support** — Automatically detects side-by-side tables (separated by empty columns) and stacked tables (separated by empty rows) within a single sheet, processing each independently
 - **Multi-sheet support** — Processes all sheets by default, or filter by name/index
+- **Hidden sheet handling** — Hidden and veryHidden sheets are skipped by default (they often hold lookup tables or sensitive data); include them with `--include-hidden`, or select one explicitly by name
 - **Mixed type handling** — Dates and datetimes convert to ISO 8601 strings, strings are stripped, numbers and booleans pass through, `None` stays `None`
 - **Empty row skipping** — Empty rows are skipped by default (configurable)
 - **Resilient multi-sheet parsing** — Optionally skip individual sheets that fail to load or parse instead of aborting the whole file (`--ignore-sheet-errors`)
@@ -96,6 +97,9 @@ uv run xl2jsonl data.xlsx --keep-empty
 # Skip sheets that fail to load or parse instead of aborting the whole file
 uv run xl2jsonl data.xlsx --ignore-sheet-errors
 
+# Include hidden / veryHidden sheets (skipped by default)
+uv run xl2jsonl data.xlsx --include-hidden
+
 # Verbose logging (-v for INFO, -vv for DEBUG)
 uv run xl2jsonl data.xlsx -vv
 ```
@@ -117,6 +121,10 @@ Options:
   --ignore-sheet-errors / --no-ignore-sheet-errors
                                  Skip sheets that fail to load or parse instead
                                  of aborting.
+  --include-hidden / --skip-hidden
+                                 Include hidden/veryHidden sheets (default:
+                                 skip). Explicitly selected sheets are always
+                                 included.
   -v, --verbose                  -v for INFO, -vv for DEBUG
   --help                         Show this message and exit.
 ```
@@ -149,6 +157,7 @@ count = xl2jsonl.convert(
     header_row=None,             # None for auto-detect, or 0-based int
     skip_empty_rows=True,        # skip rows where all cells are empty
     ignore_sheet_errors=False,   # skip sheets that fail instead of aborting
+    include_hidden=False,        # include hidden/veryHidden sheets (default: skip)
 )
 ```
 

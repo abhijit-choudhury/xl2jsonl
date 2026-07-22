@@ -5,7 +5,7 @@ import logging
 from pathlib import Path
 
 import openpyxl
-from python_calamine import CalamineWorkbook
+from python_calamine import CalamineWorkbook, SheetVisibleEnum
 
 from xl2jsonl.exceptions import LoaderError
 from xl2jsonl.models import CellValue, SheetData
@@ -22,6 +22,7 @@ def load_workbook(
     sheets: list[str | int] | None = None,
     engine: str = "auto",
     ignore_sheet_errors: bool = False,
+    include_hidden: bool = False,
 ) -> list[SheetData]:
     path = Path(path)
     if not path.exists():
@@ -41,7 +42,11 @@ def load_workbook(
         )
 
     return _load_excel(
-        path, sheets=sheets, engine=engine, ignore_sheet_errors=ignore_sheet_errors
+        path,
+        sheets=sheets,
+        engine=engine,
+        ignore_sheet_errors=ignore_sheet_errors,
+        include_hidden=include_hidden,
     )
 
 
@@ -50,10 +55,24 @@ def _load_excel(
     sheets: list[str | int] | None = None,
     engine: str = "auto",
     ignore_sheet_errors: bool = False,
+    include_hidden: bool = False,
 ) -> list[SheetData]:
     calamine_wb = CalamineWorkbook.from_path(str(path))
-    all_sheet_names = calamine_wb.sheet_names
+    metadata = calamine_wb.sheets_metadata
+    all_sheet_names = [m.name for m in metadata]
+    hidden_names = {
+        m.name for m in metadata if m.visible != SheetVisibleEnum.Visible
+    }
     target_sheets = _resolve_sheet_selection(all_sheet_names, sheets)
+
+    # Filter out hidden/veryHidden sheets when parsing all sheets. Explicit
+    # sheet selection (--sheet) always wins, even for hidden sheets.
+    if sheets is None and not include_hidden and hidden_names:
+        kept = [(i, n) for i, n in target_sheets if n not in hidden_names]
+        for _, n in target_sheets:
+            if n in hidden_names:
+                logger.info("Skipping hidden sheet '%s' (use include_hidden)", n)
+        target_sheets = kept
 
     # openpyxl only supports .xlsx
     supports_openpyxl = path.suffix.lower() == ".xlsx"

@@ -1,6 +1,22 @@
 from xl2jsonl.loader import load_workbook
 
 
+def test_hidden_sheets_skipped_by_default(hidden_sheets_xlsx):
+    sheets = load_workbook(hidden_sheets_xlsx)
+    assert [s.name for s in sheets] == ["Visible"]
+
+
+def test_hidden_sheets_included_with_flag(hidden_sheets_xlsx):
+    sheets = load_workbook(hidden_sheets_xlsx, include_hidden=True)
+    assert sorted(s.name for s in sheets) == ["Hidden", "VeryHidden", "Visible"]
+
+
+def test_explicit_selection_includes_hidden_sheet(hidden_sheets_xlsx):
+    # Explicitly naming a hidden sheet overrides the default skip.
+    sheets = load_workbook(hidden_sheets_xlsx, sheets=["Hidden"])
+    assert [s.name for s in sheets] == ["Hidden"]
+
+
 def test_load_simple_calamine(simple_xlsx):
     sheets = load_workbook(simple_xlsx, engine="calamine")
     assert len(sheets) == 2

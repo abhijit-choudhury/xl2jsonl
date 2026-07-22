@@ -23,6 +23,7 @@ def convert(
     header_row: int | None = None,
     skip_empty_rows: bool = True,
     ignore_sheet_errors: bool = False,
+    include_hidden: bool = False,
 ) -> list[dict] | int:
     """Convert an Excel file to JSONL.
 
@@ -31,6 +32,10 @@ def convert(
 
     If ``ignore_sheet_errors`` is True, sheets that fail to load or parse are
     logged and skipped instead of aborting the whole conversion.
+
+    Hidden and veryHidden sheets are skipped by default; set
+    ``include_hidden`` to True to convert them too. Explicitly selecting a
+    hidden sheet via ``sheets`` always includes it.
     """
     input_path = Path(input_path)
     records = iter_records(
@@ -40,6 +45,7 @@ def convert(
         header_row=header_row,
         skip_empty_rows=skip_empty_rows,
         ignore_sheet_errors=ignore_sheet_errors,
+        include_hidden=include_hidden,
     )
 
     if output_path is not None:
@@ -56,11 +62,15 @@ def iter_records(
     header_row: int | None = None,
     skip_empty_rows: bool = True,
     ignore_sheet_errors: bool = False,
+    include_hidden: bool = False,
 ) -> Iterator[RowRecord]:
     """Lazy iterator over all records from an Excel file.
 
     If ``ignore_sheet_errors`` is True, a sheet that fails to load or parse is
     logged and skipped without emitting partial records for that sheet.
+
+    Hidden and veryHidden sheets are skipped by default unless
+    ``include_hidden`` is True (or the sheet is explicitly selected).
     """
     input_path = Path(input_path)
     filename = input_path.name
@@ -69,6 +79,7 @@ def iter_records(
         sheets=sheets,
         engine=engine,
         ignore_sheet_errors=ignore_sheet_errors,
+        include_hidden=include_hidden,
     )
 
     for sheet in sheet_data_list:
